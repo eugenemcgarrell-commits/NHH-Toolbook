@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neighbourhood Health Hub — Implementation Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ═══════════════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════════════ */
+:root {
+  --teal:       #0D6B6E;
+  --teal-mid:   #128a8f;
+  --teal-light: #d4ecec;
+  --teal-pale:  #eef7f7;
+  --plum:       #4C3B6E;
+  --plum-light: #ebe6f4;
+  --amber:      #B85C1A;
+  --amber-light:#faf0e6;
+  --sage:       #3D6B55;
+  --sage-light: #e8f2ec;
+  --slate:      #1e2d3d;
+  --slate-mid:  #4a5568;
+  --slate-light:#f7f8fa;
+  --warm-white: #fdfcfa;
+  --gold:       #c9a227;
+  --rule:       #dde3e8;
+
+  --s1: #0D6B6E;
+  --s2: #4C3B6E;
+  --s3: #B85C1A;
+
+  --font-display: 'Lora', Georgia, serif;
+  --font-body:    'DM Sans', system-ui, sans-serif;
+  --font-mono:    'DM Mono', monospace;
+
+  --max-w: 860px;
+  --wide-w: 1080px;
+  --r: 6px;
+  --r-lg: 12px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--warm-white);
+  color: var(--slate);
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SCROLL PROGRESS BAR
+═══════════════════════════════════════════════════════════ */
+#progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 0%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--teal), var(--teal-mid));
+  z-index: 9999;
+  transition: width 0.1s linear;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STICKY NAV
+═══════════════════════════════════════════════════════════ */
+#nav {
+  position: fixed;
+  top: 3px; left: 0; right: 0;
+  background: rgba(253,252,250,0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rule);
+  z-index: 1000;
+  padding: 0 2rem;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nav-brand {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--teal);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.nav-links {
+  display: flex;
+  gap: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  display: block;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--slate-mid);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--r);
+  transition: background 0.15s, color 0.15s;
+}
+.nav-links a:hover { background: var(--teal-pale); color: var(--teal); }
+.nav-links a.active { color: var(--teal); font-weight: 600; }
+
+/* ═══════════════════════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════════════════════ */
+#hero {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 80% 60% at 60% 40%, rgba(13,107,110,0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 70% at 10% 80%, rgba(76,59,110,0.12) 0%, transparent 55%),
+    linear-gradient(165deg, #0a1f27 0%, #0d3338 40%, #122d2f 70%, #1a2535 100%);
+  display: flex;
+  align-items: center;
+  padding: 8rem 2rem 6rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Subtle grid texture on hero */
+#hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+
+/* Large decorative circle */
+#hero::after {
+  content: '';
+  position: absolute;
+  right: -200px; top: -200px;
+  width: 700px; height: 700px;
+  border-radius: 50%;
+  border: 1px solid rgba(13,107,110,0.2);
+  pointer-events: none;
+}
+
+.hero-inner {
+  max-width: var(--wide-w);
+  margin: 0 auto;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--teal-mid);
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.2s ease forwards;
+}
+.hero-eyebrow::before {
+  content: '';
+  display: block;
+  width: 24px; height: 1px;
+  background: var(--teal-mid);
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #fff;
+  margin-bottom: 0.5rem;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.35s ease forwards;
+}
+
+.hero-title span {
+  color: var(--teal-mid);
+  display: block;
+}
+
+.hero-subtitle {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-weight: 400;
+  font-style: italic;
+  color: rgba(255,255,255,0.6);
+  margin-bottom: 2.5rem;
+  max-width: 600px;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.5s ease forwards;
+}
+
+.hero-desc {
+  font-size: 1rem;
+  color: rgba(255,255,255,0.7);
+  max-width: 540px;
+  line-height: 1.6;
+  margin-bottom: 3rem;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.65s ease forwards;
+}
+
+/* Stage pills */
+.stage-pills {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: fadeUp 0.7s 0.8s ease forwards;
+}
+.stage-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid;
+  text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stage-pill:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+.stage-pill-1 { background: rgba(13,107,110,0.2); border-color: rgba(18,138,143,0.4); color: #7dd8da; }
+.stage-pill-2 { background: rgba(76,59,110,0.2); border-color: rgba(100,80,150,0.4); color: #b8a4e0; }
+.stage-pill-3 { background: rgba(184,92,26,0.2); border-color: rgba(184,92,26,0.4); color: #f0a86a; }
+.stage-pill .num {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
+  opacity: 0.7;
+}
+
+/* Scroll cue */
+.scroll-cue {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  opacity: 0;
+  animation: fadeIn 0.7s 1.4s ease forwards;
+}
+.scroll-cue span {
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+  font-family: var(--font-mono);
+}
+.scroll-cue-arrow {
+  width: 24px; height: 24px;
+  border-right: 1.5px solid rgba(255,255,255,0.25);
+  border-bottom: 1.5px solid rgba(255,255,255,0.25);
+  transform: rotate(45deg);
+  animation: bounce 2s infinite;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STAGE QUICK-REFERENCE STRIP
+═══════════════════════════════════════════════════════════ */
+#stage-strip {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  border-top: 4px solid var(--teal);
+}
+.stage-card {
+  padding: 2.5rem 2rem;
+  border-right: 1px solid rgba(255,255,255,0.08);
+  position: relative;
+  overflow: hidden;
+}
+.stage-card:last-child { border-right: none; }
+.stage-card::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+}
+.stage-card-1 { background: var(--s1); }
+.stage-card-1::before { background: rgba(255,255,255,0.2); }
+.stage-card-2 { background: var(--s2); }
+.stage-card-2::before { background: rgba(255,255,255,0.2); }
+.stage-card-3 { background: var(--s3); }
+.stage-card-3::before { background: rgba(255,255,255,0.2); }
+
+.stage-num {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-bottom: 0.4rem;
+}
+.stage-name {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 0.3rem;
+}
+.stage-tagline {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.65);
+  margin-bottom: 1.2rem;
+}
+.stage-items {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.stage-items li {
+  font-size: 0.8rem;
+  color: rgba(255,255,255,0.75);
+  padding-left: 1rem;
+  position: relative;
+}
+.stage-items li::before {
+  content: '→';
+  position: absolute;
+  left: 0;
+  color: rgba(255,255,255,0.35);
+  font-size: 0.7rem;
+  top: 0.1rem;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════════════════════════ */
+main {
+  padding-top: 56px; /* nav height */
+}
+
+.section-wrapper {
+  padding: 5rem 2rem;
+  position: relative;
+}
+.section-wrapper:nth-child(even) { background: var(--slate-light); }
+
+.section-inner {
+  max-width: var(--max-w);
+  margin: 0 auto;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SECTION HEADERS
+═══════════════════════════════════════════════════════════ */
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--teal-mid);
+  margin-bottom: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.section-label::before {
+  content: '';
+  display: block;
+  width: 20px; height: 1px;
+  background: var(--teal-mid);
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--slate);
+  margin-bottom: 1.5rem;
+}
+
+/* Stage-coloured section headers */
+.section-wrapper.stage-1 .section-label { color: var(--s1); }
+.section-wrapper.stage-1 .section-label::before { background: var(--s1); }
+.section-wrapper.stage-2 .section-label { color: var(--s2); }
+.section-wrapper.stage-2 .section-label::before { background: var(--s2); }
+.section-wrapper.stage-3 .section-label { color: var(--s3); }
+.section-wrapper.stage-3 .section-label::before { background: var(--s3); }
+
+/* Stage banner */
+.stage-banner {
+  margin: -5rem -2rem 3rem;
+  padding: 2rem 2rem 2rem calc(2rem + 10px);
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+.stage-banner.s1 { background: var(--s1); border-left: 10px solid rgba(0,0,0,0.15); }
+.stage-banner.s2 { background: var(--s2); border-left: 10px solid rgba(0,0,0,0.15); }
+.stage-banner.s3 { background: var(--s3); border-left: 10px solid rgba(0,0,0,0.15); }
+.banner-num {
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-weight: 700;
+  color: rgba(255,255,255,0.2);
+  line-height: 1;
+  flex-shrink: 0;
+}
+.banner-text {}
+.banner-stage {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.6);
+  margin-bottom: 0.2rem;
+}
+.banner-title {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #fff;
+}
+.banner-sub { font-size: 0.85rem; color: rgba(255,255,255,0.7); }
+
+/* ═══════════════════════════════════════════════════════════
+   TYPOGRAPHY
+═══════════════════════════════════════════════════════════ */
+h2.sub-heading {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--slate);
+  margin: 2.5rem 0 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rule);
+}
+/* coloured H2 for stage sections */
+.stage-1 h2.sub-heading { border-color: rgba(13,107,110,0.25); }
+.stage-2 h2.sub-heading { border-color: rgba(76,59,110,0.2); }
+.stage-3 h2.sub-heading { border-color: rgba(184,92,26,0.2); }
+
+p { margin-bottom: 1rem; font-size: 0.97rem; color: var(--slate-mid); }
+p:last-child { margin-bottom: 0; }
+
+ul.body-list, ol.body-list {
+  margin: 0.5rem 0 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+ul.body-list li, ol.body-list li {
+  font-size: 0.95rem;
+  color: var(--slate-mid);
+  padding-left: 0.25rem;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CALLOUT BOXES
+═══════════════════════════════════════════════════════════ */
+.callout {
+  border-radius: var(--r-lg);
+  padding: 1.5rem 1.75rem;
+  margin: 1.75rem 0;
+  position: relative;
+  overflow: hidden;
+}
+.callout::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 4px;
+  border-radius: var(--r-lg) 0 0 var(--r-lg);
+}
+.callout-evidence { background: var(--teal-pale); }
+.callout-evidence::before { background: var(--teal); }
+.callout-goal { background: var(--teal-pale); }
+.callout-goal::before { background: var(--teal); }
+.stage-2 .callout-goal { background: var(--plum-light); }
+.stage-2 .callout-goal::before { background: var(--plum); }
+.stage-3 .callout-goal { background: var(--amber-light); }
+.stage-3 .callout-goal::before { background: var(--amber); }
+.callout-warning { background: var(--amber-light); }
+.callout-warning::before { background: var(--amber); }
+.callout-note { background: #fdf6e3; }
+.callout-note::before { background: var(--gold); }
+.callout-checklist { background: var(--teal-pale); }
+.callout-checklist::before { background: var(--teal); }
+.callout-proctor { background: var(--slate-light); border: 1px solid var(--rule); }
+.callout-proctor::before { background: var(--slate-mid); }
+.stage-1 .callout-proctor::before { background: var(--s1); }
+.stage-2 .callout-proctor::before { background: var(--s2); }
+.stage-3 .callout-proctor::before { background: var(--s3); }
+.callout-steps { background: var(--teal-pale); }
+.callout-steps::before { background: var(--teal-mid); }
+.stage-3 .callout-steps { background: var(--amber-light); }
+.stage-3 .callout-steps::before { background: var(--amber); }
+
+.callout-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: 500;
+  margin-bottom: 0.75rem;
+  color: var(--teal);
+}
+.callout-evidence .callout-label { color: var(--teal); }
+.callout-warning .callout-label { color: var(--amber); }
+.callout-note .callout-label { color: #9a7a10; }
+.callout-checklist .callout-label { color: var(--teal); }
+.callout-proctor .callout-label { color: var(--slate-mid); }
+.stage-1 .callout-proctor .callout-label { color: var(--s1); }
+.stage-2 .callout-proctor .callout-label { color: var(--s2); }
+.stage-3 .callout-proctor .callout-label { color: var(--s3); }
+.callout-steps .callout-label { color: var(--teal-mid); }
+.stage-3 .callout-steps .callout-label { color: var(--amber); }
+.callout-goal .callout-label { color: var(--teal); }
+.stage-2 .callout-goal .callout-label { color: var(--plum); }
+.stage-3 .callout-goal .callout-label { color: var(--amber); }
+
+.callout p { color: var(--slate); margin-bottom: 0.5rem; font-size: 0.93rem; }
+.callout ul {
+  margin: 0.5rem 0 0 1.1rem;
+  display: flex; flex-direction: column; gap: 0.4rem;
+}
+.callout ul li { font-size: 0.92rem; color: var(--slate); }
+
+/* Checklist sub-headings */
+.check-group { margin-top: 1rem; }
+.check-group:first-of-type { margin-top: 0; }
+.check-heading {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--teal-mid);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+  font-family: var(--font-mono);
+}
+.stage-2 .check-heading { color: var(--plum); }
+
+/* Numbered steps in callout */
+.callout ol {
+  margin: 0;
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.callout ol li { font-size: 0.93rem; color: var(--slate); }
+
+/* Principles list */
+.principles-list { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.principles-list li { font-size: 0.93rem; color: var(--slate); }
+.principles-list strong { color: var(--teal-dark); }
+
+/* ═══════════════════════════════════════════════════════════
+   TABLES
+═══════════════════════════════════════════════════════════ */
+.table-wrap {
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--rule);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+thead tr { background: var(--teal); }
+.stage-2 thead tr { background: var(--plum); }
+.stage-3 thead tr { background: var(--amber); }
+thead th {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: #fff;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+tbody tr { border-bottom: 1px solid var(--rule); }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:nth-child(even) { background: var(--teal-pale); }
+.stage-2 tbody tr:nth-child(even) { background: var(--plum-light); }
+.stage-3 tbody tr:nth-child(even) { background: var(--amber-light); }
+tbody td {
+  padding: 0.75rem 1rem;
+  color: var(--slate-mid);
+  vertical-align: top;
+  line-height: 1.5;
+}
+tbody td:first-child {
+  font-weight: 600;
+  color: var(--teal);
+  white-space: nowrap;
+}
+.stage-2 tbody td:first-child { color: var(--plum); }
+.stage-3 tbody td:first-child { color: var(--amber); }
+
+/* ERIC / decision tables where first col should NOT be nowrap */
+table.no-nowrap tbody td:first-child { white-space: normal; }
+
+/* ═══════════════════════════════════════════════════════════
+   FEATURE CARDS (Safe Space / Wellbeing Cafe)
+═══════════════════════════════════════════════════════════ */
+.feature-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin: 1.5rem 0;
+}
+.feature-card {
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.feature-card-header {
+  padding: 1.1rem 1.4rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff;
+}
+.feature-card-header.sage { background: var(--sage); }
+.feature-card-header.amber { background: var(--amber); }
+.feature-card-body {
+  padding: 1.2rem 1.4rem;
+  background: #fff;
+}
+.feature-card-body p { font-size: 0.89rem; color: var(--slate-mid); }
+
+/* ═══════════════════════════════════════════════════════════
+   SCALE/PIVOT/CLOSE DECISION CARDS
+═══════════════════════════════════════════════════════════ */
+.decision-cards {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+.decision-card {
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+}
+.decision-label {
+  padding: 0.6rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: #fff;
+}
+.scale .decision-label { background: var(--sage); }
+.pivot .decision-label { background: var(--gold); }
+.close .decision-label { background: #8B3A3A; }
+.decision-body {
+  padding: 0.9rem 1rem;
+  background: #fff;
+}
+.decision-body p { font-size: 0.82rem; color: var(--slate-mid); margin-bottom: 0.4rem; }
+.decision-body p:last-child { margin-bottom: 0; }
+.decision-when { font-weight: 600; color: var(--slate); font-size: 0.82rem !important; }
+
+/* ═══════════════════════════════════════════════════════════
+   FUNDING MIX VISUAL BARS
+═══════════════════════════════════════════════════════════ */
+.funding-stages {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.funding-stage {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--rule);
+  overflow: hidden;
+  background: #fff;
+}
+.funding-stage-title {
+  padding: 0.7rem 1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+  font-family: var(--font-mono);
+  letter-spacing: 0.05em;
+}
+.fs-1 .funding-stage-title { background: var(--s1); }
+.fs-2 .funding-stage-title { background: var(--s2); }
+.fs-3 .funding-stage-title { background: var(--s3); }
+.funding-bars { padding: 1rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.funding-bar-row { display: flex; flex-direction: column; gap: 0.2rem; }
+.funding-bar-label { font-size: 0.72rem; color: var(--slate-mid); font-weight: 500; }
+.funding-bar-track {
+  height: 7px;
+  background: var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.funding-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease;
+}
+.fb-comm { background: var(--teal); }
+.fb-phil { background: var(--plum); }
+.fb-earn { background: var(--amber); }
+.fb-medi { background: var(--sage); }
+.funding-bar-pct { font-size: 0.68rem; color: var(--slate-mid); font-family: var(--font-mono); }
+
+/* ═══════════════════════════════════════════════════════════
+   ZERO SUICIDE TABLE (styled differently)
+═══════════════════════════════════════════════════════════ */
+.zero-suicide-grid {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 0;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  margin: 1.25rem 0;
+}
+.zs-row {
+  display: contents;
+}
+.zs-key {
+  background: var(--teal);
+  padding: 1rem 0.75rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  text-align: center;
+}
+.zs-val {
+  background: #fff;
+  padding: 0.9rem 1.1rem;
+  font-size: 0.9rem;
+  color: var(--slate-mid);
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+}
+.zs-row:nth-child(even) .zs-key { background: #0b5b5e; }
+.zs-row:nth-child(even) .zs-val { background: var(--teal-pale); }
+.zs-row:last-child .zs-key,
+.zs-row:last-child .zs-val { border-bottom: none; }
+
+/* ═══════════════════════════════════════════════════════════
+   TOOL CARDS (Section 12)
+═══════════════════════════════════════════════════════════ */
+.tool-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 2.5rem 0 1rem;
+}
+.tool-num {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.tool-name {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--slate);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   REFERENCES
+═══════════════════════════════════════════════════════════ */
+.ref-group { margin-bottom: 2rem; }
+.ref-group-title {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--teal-mid);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--rule);
+}
+.ref-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+.ref-list li {
+  font-size: 0.85rem;
+  color: var(--slate-mid);
+  padding-left: 1rem;
+  position: relative;
+  line-height: 1.5;
+}
+.ref-list li::before {
+  content: '–';
+  position: absolute;
+  left: 0;
+  color: var(--rule);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════════════════ */
+footer {
+  background: var(--slate);
+  color: rgba(255,255,255,0.55);
+  padding: 3rem 2rem;
+  text-align: center;
+}
+.footer-brand {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: rgba(255,255,255,0.8);
+  margin-bottom: 0.5rem;
+}
+footer p { font-size: 0.8rem; color: rgba(255,255,255,0.4); margin-bottom: 0.3rem; }
+
+/* ═══════════════════════════════════════════════════════════
+   SCROLL REVEAL
+═══════════════════════════════════════════════════════════ */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+
+/* ═══════════════════════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════════════════════ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes bounce {
+  0%,100% { transform: rotate(45deg) translateY(0); }
+  50%      { transform: rotate(45deg) translateY(6px); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PRINT / RESPONSIVE
+═══════════════════════════════════════════════════════════ */
+@media (max-width: 700px) {
+  .feature-cards, .decision-cards, .funding-stages { grid-template-columns: 1fr; }
+  #stage-strip { grid-template-columns: 1fr; }
+  .stage-banner { flex-direction: column; gap: 0.5rem; }
+  .banner-num { font-size: 2.5rem; }
+  .zero-suicide-grid { grid-template-columns: 70px 1fr; }
+  .nav-links { display: none; }
+}
+
+@media print {
+  #nav, #progress-bar, .scroll-cue { display: none; }
+  .reveal { opacity: 1; transform: none; }
+  .section-wrapper { page-break-inside: avoid; }
+}
+</style>
+</head>
+
+<body>
+<div id="progress-bar"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#hero" class="nav-brand">Neighbourhood Health Hub</a>
+  <ul class="nav-links">
+    <li><a href="#how-to-use">About</a></li>
+    <li><a href="#section-1">Journey</a></li>
+    <li><a href="#section-2">Why it matters</a></li>
+    <li><a href="#section-3">Stage 1</a></li>
+    <li><a href="#section-4">GPs</a></li>
+    <li><a href="#section-5">Stage 2</a></li>
+    <li><a href="#section-6">Stage 3</a></li>
+    <li><a href="#section-7">Governance</a></li>
+    <li><a href="#section-8">Funding</a></li>
+    <li><a href="#section-9">Evaluation</a></li>
+    <li><a href="#section-10">Suicide prevention</a></li>
+    <li><a href="#section-11">Transition</a></li>
+    <li><a href="#section-12">Tools</a></li>
+    <li><a href="#references">References</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Implementation Handbook</div>
+    <h1 class="hero-title">
+      Neighbourhood<br>
+      <span>Health Hub</span>
+    </h1>
+    <p class="hero-subtitle">From small teams to a team of teams to a full hub facility</p>
+    <p class="hero-desc">A practical guide for primary care commissioners and not-for-profit partners to prototype, test, connect, and scale integrated health and social care in underserviced Australian communities.</p>
+    <div class="stage-pills">
+      <a href="#section-3" class="stage-pill stage-pill-1"><span class="num">01</span> Small Teams</a>
+      <a href="#section-5" class="stage-pill stage-pill-2"><span class="num">02</span> Team of Teams</a>
+      <a href="#section-6" class="stage-pill stage-pill-3"><span class="num">03</span> Neighbourhood Hub</a>
+    </div>
+  </div>
+  <div class="scroll-cue"><span>Scroll</span><div class="scroll-cue-arrow"></div></div>
+</section>
+
+<!-- STAGE STRIP -->
+<div id="stage-strip">
+  <div class="stage-card stage-card-1">
+    <div class="stage-num">Stage 01</div>
+    <div class="stage-name">Small Teams</div>
+    <div class="stage-tagline">Prototype, test &amp; learn</div>
+    <ul class="stage-items">
+      <li>1–3 workers, one community focus</li>
+      <li>GP champion + community advisory group</li>
+      <li>12–24 month prototype</li>
+      <li>Scale, pivot, or close decision</li>
+    </ul>
+  </div>
+  <div class="stage-card stage-card-2">
+    <div class="stage-num">Stage 02</div>
+    <div class="stage-name">Team of Teams</div>
+    <div class="stage-tagline">Connect, share &amp; plan the hub</div>
+    <ul class="stage-items">
+      <li>2+ proven teams linked</li>
+      <li>Shared supervision &amp; case conferences</li>
+      <li>Hub planning group forms</li>
+      <li>Philanthropic investment sought</li>
+    </ul>
+  </div>
+  <div class="stage-card stage-card-3">
+    <div class="stage-num">Stage 03</div>
+    <div class="stage-name">Neighbourhood Hub</div>
+    <div class="stage-tagline">Co-design, build &amp; sustain</div>
+    <ul class="stage-items">
+      <li>Co-designed facility opens</li>
+      <li>Peer-led safe space</li>
+      <li>Wellbeing cafe social enterprise</li>
+      <li>Community governance board</li>
+    </ul>
+  </div>
+</div>
+
+<main>
+
+<!-- ═══ HOW TO USE ═══ -->
+<section class="section-wrapper" id="how-to-use">
+  <div class="section-inner">
+    <div class="section-label">About this handbook</div>
+    <h1 class="section-title reveal">How to use this handbook</h1>
+
+    <p class="reveal">This handbook is for primary care commissioners, not-for-profit organisations, general practices, local councils, and community partners who want to build better health and social care in communities that do not have enough services.</p>
+    <p class="reveal">The handbook is built around one simple idea: start small, learn fast, connect with others, and grow together. It describes a three-stage journey.</p>
+
+    <h2 class="sub-heading reveal">Who is this handbook for?</h2>
+    <ul class="body-list reveal">
+      <li>Primary Health Networks (PHNs) and Local Health Districts commissioning community-based care</li>
+      <li>Not-for-profit health and community service organisations</li>
+      <li>General practices and primary care teams</li>
+      <li>Local councils and neighbourhood planners</li>
+      <li>Philanthropic foundations considering community health investments</li>
+      <li>Acute health services looking to connect with community-based care</li>
+      <li>Social enterprises interested in the wellbeing cafe model</li>
+    </ul>
+
+    <h2 class="sub-heading reveal">How implementation science is used in this handbook</h2>
+    <p class="reveal">Implementation science is the study of how to put evidence-based programmes into practice so they work well, reach the right people, and keep working over time. This handbook draws on three key tools.</p>
+
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Tool</th><th>What it is</th><th>How it is used here</th></tr></thead>
+        <tbody>
+          <tr><td>ERIC taxonomy</td><td>73 evidence-based implementation strategies grouped into 9 clusters</td><td>Guides what actions commissioners and partners should take at each stage to make the model work</td></tr>
+          <tr><td>CFIR (Consolidated Framework for Implementation Research)</td><td>A framework covering five domains: the innovation, outer setting, inner setting, the people involved, and the implementation process</td><td>Helps teams identify what barriers and enablers are in play before and during implementation</td></tr>
+          <tr><td>Implementation outcomes (Proctor et al.)</td><td>Eight outcomes tracking how well implementation is going: acceptability, adoption, appropriateness, feasibility, fidelity, implementation cost, penetration, and sustainability</td><td>Used to build evaluation frameworks and monitor progress at each stage</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout-note reveal">
+      <div class="callout-label">Plain English note</div>
+      <p>Implementation science language has been translated into plain English throughout this handbook. Where a technical term is used, it is explained in the text.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 1 ═══ -->
+<section class="section-wrapper" id="section-1">
+  <div class="section-inner">
+    <div class="section-label">Section 1</div>
+    <h1 class="section-title reveal">The three-stage journey</h1>
+
+    <h2 class="sub-heading reveal">1.1  Why a staged approach works</h2>
+    <p class="reveal">Many community health programmes fail not because the idea is wrong but because they try to do too much too fast. Large, complex services are hard to co-design with communities, hard to adjust when things are not working, and expensive to wind back if they are not delivering results.</p>
+    <p class="reveal">The three-stage approach in this handbook is built on a test-and-learn logic: prove the concept at a small scale before investing in infrastructure. Connect things that work. Build the big facility only when you have evidence and community ownership behind it.</p>
+
+    <div class="callout callout-evidence reveal">
+      <div class="callout-label">What the evidence says</div>
+      <ul>
+        <li>International research found that complex care interventions need time to become embedded and that short-term project-by-project funding cycles are one of the biggest barriers to success.</li>
+        <li>A study of 17 European integrated care programmes found that the overarching mechanism for success was alignment work across different components and levels of the health and social care system over time.</li>
+        <li>Implementation science research consistently shows that feedback loops and continuous monitoring systems are core mechanisms of successful integrated care.</li>
+      </ul>
+    </div>
+
+    <h2 class="sub-heading reveal">1.2  The implementation science lens (CFIR)</h2>
+    <p class="reveal">This handbook uses the Consolidated Framework for Implementation Research (CFIR) to help commissioners think through what needs to be in place before and during each stage.</p>
+
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>CFIR domain</th><th>What it covers</th><th>Questions to ask at the start</th></tr></thead>
+        <tbody>
+          <tr><td>The innovation</td><td>What is being implemented? Is it well-defined, evidence-based, and adaptable?</td><td>Is our model clear enough to test? Is there evidence it can work in communities like this one?</td></tr>
+          <tr><td>The outer setting</td><td>The broader context: policy, funding, community need, system pressures</td><td>What is driving demand in this community? What PHN or state priorities support this work?</td></tr>
+          <tr><td>The inner setting</td><td>The organisation doing the work: culture, leadership, resources, readiness</td><td>Is the lead organisation ready to run a prototype? Do leaders actively support this?</td></tr>
+          <tr><td>The people involved</td><td>Staff, partners, and community: their knowledge, beliefs, and motivation</td><td>Who are the champions? Who might resist? What do community members want?</td></tr>
+          <tr><td>The implementation process</td><td>How the work is planned and carried out: engagement, piloting, reflection</td><td>Have we planned proper community co-design? How will we review and learn as we go?</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">1.3  The implementation roadmap</h2>
+    <p class="reveal">The eight milestones below map across the three stages over a 3 to 8 year timeframe.</p>
+
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Milestone</th><th>Stage</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td>1. First team forms</td><td>Stage 1</td><td>One small prototype team in one neighbourhood</td></tr>
+          <tr><td>2. Team tests and learns</td><td>Stage 1</td><td>Review at 3, 6, and 12 months; scale, pivot, or close decision</td></tr>
+          <tr><td>3. Second team starts</td><td>Stage 1</td><td>Lessons from team one applied to the new prototype</td></tr>
+          <tr><td>4. Teams connect</td><td>Stage 2</td><td>Shared resources, learning, and governance begin</td></tr>
+          <tr><td>5. Shared space emerges</td><td>Stage 2</td><td>Teams co-locate; hub planning group formed</td></tr>
+          <tr><td>6. Hub co-designed</td><td>Stage 3</td><td>Community designs facility and services</td></tr>
+          <tr><td>7. Hub opens</td><td>Stage 3</td><td>Safe space, wellbeing cafe, and services open</td></tr>
+          <tr><td>8. Hub anchors the system</td><td>Stage 3</td><td>Outreach, influence, long-term sustainability</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout-warning reveal">
+      <div class="callout-label">The most common mistake</div>
+      <p>The most common reason community health hub projects fail is that organisations try to build the big facility before the small teams have proved their worth. Without proof that the model works, without deep community trust, and without a functioning team of teams, a large facility can quickly become an expensive building with poor attendance and fragmented services. Follow the stages.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 2 ═══ -->
+<section class="section-wrapper" id="section-2">
+  <div class="section-inner">
+    <div class="section-label">Section 2</div>
+    <h1 class="section-title reveal">Why this matters</h1>
+
+    <h2 class="sub-heading reveal">2.1  The problem in underserviced communities</h2>
+    <p class="reveal">Many Australians, especially those living in outer suburbs, regional areas, and places with high levels of disadvantage, cannot easily get the health and social care they need. When people cannot get help early, small problems become big ones. They end up in emergency departments or hospitals when this could have been avoided.</p>
+    <p class="reveal">The way we have traditionally organised health services, with hospitals at the centre and community services as an afterthought, is not working well for people with complex needs. We need a different approach that starts in the community and connects upwards to hospital care when needed.</p>
+
+    <div class="callout callout-evidence reveal">
+      <div class="callout-label">What the evidence says</div>
+      <ul>
+        <li>Research across 17 European countries found that integrated health and social care models that bring together multiple services consistently produce better outcomes and reduce hospital admissions.</li>
+        <li>A UK integrated care system reduced emergency admissions for people with frailty by 57% after implementing a shared data platform and personalised care plans.</li>
+        <li>More than 80% of contacts with the health system before a suicide attempt happen in general practice or community settings, making early intervention in the community critical.</li>
+        <li>Around 20% of GP consultations in Australia involve primarily social issues such as loneliness, financial stress, or housing problems.</li>
+      </ul>
+    </div>
+
+    <h2 class="sub-heading reveal">2.2  The two defining features of the hub</h2>
+    <p class="reveal">At the heart of the Neighbourhood Health Hub are two distinctive spaces that make it different from a standard health clinic.</p>
+
+    <div class="feature-cards reveal">
+      <div class="feature-card">
+        <div class="feature-card-header sage">The Safe Space</div>
+        <div class="feature-card-body">
+          <p>A quiet, welcoming room or set of rooms where people experiencing mental health challenges, crisis, or emotional distress can come without an appointment and without a referral.</p>
+          <p>Staffed by peer support workers with lived experience, supported by a registered mental health worker available when needed. Community-governed, not clinically governed.</p>
+          <p>Clear escalation pathways to clinical support. Open during extended hours including evenings and weekends.</p>
+        </div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-card-header amber">The Wellbeing Cafe</div>
+        <div class="feature-card-body">
+          <p>A fully functioning cafe run as a social enterprise, serving good food and coffee in a warm, welcoming setting.</p>
+          <p>Employs people who have experienced health or social challenges, providing meaningful work and pathways to employment.</p>
+          <p>The social heart of the hub. Targets at least 60% cost recovery from trading income within three years.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 3 ═══ -->
+<section class="section-wrapper stage-1" id="section-3">
+  <div class="section-inner">
+    <div class="stage-banner s1 reveal">
+      <div class="banner-num">1</div>
+      <div class="banner-text">
+        <div class="banner-stage">Stage 1</div>
+        <div class="banner-title">Small Teams: Prototype, Test &amp; Learn</div>
+        <div class="banner-sub">Setting up the first small team</div>
+      </div>
+    </div>
+
+    <div class="section-label">Section 3</div>
+    <h1 class="section-title reveal">Setting up the first small team</h1>
+
+    <h2 class="sub-heading reveal">3.1  What is a small team?</h2>
+    <p class="reveal">A small team is a prototype: a deliberate experiment testing a specific model of integrated health and social care with a defined group of people in a specific place. It is not a permanent programme. It is a way of learning what works before investing more.</p>
+
+    <div class="callout callout-goal reveal">
+      <div class="callout-label">Stage 1 goal</div>
+      <p>Prove that a small, integrated community team can improve outcomes for people with complex health and social needs in this specific community, in a way that is financially viable and that the community values.</p>
+    </div>
+
+    <h2 class="sub-heading reveal">3.2  Using ERIC implementation strategies at Stage 1</h2>
+    <p class="reveal">The ERIC taxonomy identifies 73 discrete implementation strategies grouped into nine clusters. At Stage 1, focus on strategies from the following clusters.</p>
+
+    <div class="table-wrap reveal">
+      <table class="no-nowrap">
+        <thead><tr><th>ERIC cluster</th><th>Key strategies</th><th>What this looks like in practice</th></tr></thead>
+        <tbody>
+          <tr><td>Engage consumers</td><td>Involve patients/community, use advisory boards, obtain feedback from recipients</td><td>Set up a community advisory group before the prototype starts; use yarn circles and community conversations to shape the model</td></tr>
+          <tr><td>Use evaluative and iterative strategies</td><td>Develop quality monitoring systems, audit and provide feedback, conduct cyclical small tests of change</td><td>Build a simple dashboard tracking referrals, contacts, and outcomes; hold monthly review meetings</td></tr>
+          <tr><td>Develop stakeholder interrelationships</td><td>Identify and prepare champions, build a coalition, develop formal and informal relationships</td><td>Recruit a GP champion; convene a syndicate of at least three partner organisations before committing to the prototype</td></tr>
+          <tr><td>Provide interactive assistance</td><td>Facilitate local consensus discussions, conduct local needs assessment, promote adaptability</td><td>Run a care pathway analysis with local GPs; adapt the model to local context before locking in a design</td></tr>
+          <tr><td>Train and educate stakeholders</td><td>Provide ongoing consultation, conduct training, use expert consultation</td><td>Train all team members in suicide prevention and cultural safety before the prototype opens</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">3.3  Commissioning readiness (CFIR-informed)</h2>
+
+    <div class="callout callout-checklist reveal">
+      <div class="callout-label">Readiness checklist for Stage 1</div>
+      <div class="check-group">
+        <div class="check-heading">The innovation</div>
+        <ul>
+          <li>Community needs assessment completed, including SEIFA data and community consultation</li>
+          <li>Model design is clear enough to be tested: defined population, defined geography, defined team roles</li>
+          <li>Scale, pivot, or close criteria agreed with the commissioning body before the prototype starts</li>
+        </ul>
+      </div>
+      <div class="check-group">
+        <div class="check-heading">The inner setting</div>
+        <ul>
+          <li>At least one not-for-profit syndicate lead willing and able to employ the team</li>
+          <li>Organisational leadership in the lead organisation actively supports the prototype</li>
+          <li>Basic data collection and evaluation systems in place</li>
+        </ul>
+      </div>
+      <div class="check-group">
+        <div class="check-heading">The outer setting</div>
+        <ul>
+          <li>At least one GP practice committed to participating</li>
+          <li>12 months of flexible funding confirmed</li>
+          <li>PHN and/or LHD commissioning body endorses the prototype and is committed to reviewing it</li>
+        </ul>
+      </div>
+      <div class="check-group">
+        <div class="check-heading">The people involved</div>
+        <ul>
+          <li>Community advisory group in formation with genuine community representation</li>
+          <li>Team composition reflects the population being served, including cultural representation where relevant</li>
+        </ul>
+      </div>
+      <div class="check-group">
+        <div class="check-heading">The implementation process</div>
+        <ul>
+          <li>Co-design process planned with community before service design is locked in</li>
+          <li>Basic evaluation framework agreed before the team starts, including selected outcome measures</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="sub-heading reveal">3.4  Community engagement and co-design</h2>
+    <p class="reveal">Community engagement is not a box to tick. It is the foundation of everything else.</p>
+
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Method</th><th>What it involves</th><th>When to use it</th></tr></thead>
+        <tbody>
+          <tr><td>Community conversations</td><td>Informal discussions in community spaces, cafes, or people's homes</td><td>Early stages, to listen without an agenda</td></tr>
+          <tr><td>Focus groups</td><td>Small group discussions exploring specific topics</td><td>When you want to go deeper on particular themes</td></tr>
+          <tr><td>Co-design workshops</td><td>Structured sessions where community members and workers design services together</td><td>When you are ready to shape the prototype model</td></tr>
+          <tr><td>Community advisory group</td><td>Ongoing group of community members who advise the prototype</td><td>Throughout the prototype period</td></tr>
+          <tr><td>Yarn-based approaches</td><td>Culturally safe, conversational methods for Aboriginal and Torres Strait Islander communities</td><td>When engaging with First Nations communities</td></tr>
+          <tr><td>Photovoice</td><td>Community members document their experiences through photography</td><td>To capture experiences that are hard to put into words</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">3.5  The partner syndicate</h2>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Partner type</th><th>What they contribute</th></tr></thead>
+        <tbody>
+          <tr><td>Primary care commissioner (PHN or LHD)</td><td>Funding, data, strategic direction, connections to primary care</td></tr>
+          <tr><td>Not-for-profit syndicate lead</td><td>Backbone organisation, staffing, community trust, coordination</td></tr>
+          <tr><td>General practice or GP network</td><td>Clinical oversight, referrals, workforce, shared protocols</td></tr>
+          <tr><td>Local council</td><td>Community infrastructure, neighbourhood planning, local data</td></tr>
+          <tr><td>Mental health not-for-profit</td><td>Specialist mental health, peer workers, suicide prevention expertise</td></tr>
+          <tr><td>ACCHO (where relevant)</td><td>Cultural safety, First Nations leadership, holistic health model</td></tr>
+          <tr><td>Acute hospital partner</td><td>Transition of care, outreach for complex patients, supervision</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">3.6  The scale, pivot, or close decision</h2>
+    <p class="reveal">At the end of the prototype period, the syndicate and community advisory group review the evidence together and make one of three decisions.</p>
+
+    <div class="decision-cards reveal">
+      <div class="decision-card scale">
+        <div class="decision-label">SCALE</div>
+        <div class="decision-body">
+          <p class="decision-when">When: Outcomes positive, community engaged, model financially viable</p>
+          <p>Team grows; begin planning to connect with other teams in Stage 2</p>
+        </div>
+      </div>
+      <div class="decision-card pivot">
+        <div class="decision-label">PIVOT</div>
+        <div class="decision-body">
+          <p class="decision-when">When: Some good results but key components not working</p>
+          <p>Adjust model, team composition, or target group; continue testing</p>
+        </div>
+      </div>
+      <div class="decision-card close">
+        <div class="decision-label">CLOSE</div>
+        <div class="decision-body">
+          <p class="decision-when">When: Outcomes not positive after genuine effort to improve</p>
+          <p>Close responsibly; share learnings; support team to find new roles</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout callout-proctor reveal">
+      <div class="callout-label">Implementation outcomes to track at Stage 1 — Proctor framework</div>
+      <ul>
+        <li><strong>Acceptability:</strong> Do community members and GPs find the model acceptable and appropriate?</li>
+        <li><strong>Adoption:</strong> Are GP practices and other referrers actively using the team?</li>
+        <li><strong>Feasibility:</strong> Can the team deliver what it was designed to do with available resources?</li>
+        <li><strong>Fidelity:</strong> Is the team operating in the way it was designed?</li>
+        <li><strong>Implementation cost:</strong> What is it costing to run the team, including staff time and overhead?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 4 ═══ -->
+<section class="section-wrapper" id="section-4">
+  <div class="section-inner">
+    <div class="section-label">Section 4</div>
+    <h1 class="section-title reveal">Engaging GPs and primary care clinicians</h1>
+    <p class="reveal">In Australia, around 90% of people see a GP at least once a year. This makes the general practice network one of the most powerful platforms for identifying need and connecting people to community support.</p>
+
+    <h2 class="sub-heading reveal">4.1  What GPs want</h2>
+    <ul class="body-list reveal">
+      <li>The model reduces rather than increases their workload</li>
+      <li>They have a clear, simple referral pathway to the team</li>
+      <li>They trust the other workers on the team and see quick results for their patients</li>
+      <li>They are involved in shaping the model, not just told how to use it</li>
+      <li>Administrative burden is kept to a minimum</li>
+    </ul>
+
+    <h2 class="sub-heading reveal">4.2  ERIC strategies for GP engagement</h2>
+    <div class="table-wrap reveal">
+      <table class="no-nowrap">
+        <thead><tr><th>ERIC strategy</th><th>How to apply it in primary care engagement</th></tr></thead>
+        <tbody>
+          <tr><td>Identify and prepare champions</td><td>Find one or two GPs who are already interested in integrated care and invest time in them early. They become your advocates within the broader GP community.</td></tr>
+          <tr><td>Develop relationships with key stakeholders</td><td>Hold informal coffees and meetings with practice managers and GPs before launching the prototype. Build trust before asking for referrals.</td></tr>
+          <tr><td>Facilitate local consensus discussions</td><td>Run a care pathway analysis workshop with local GPs to co-design the referral model. GPs are more likely to use a pathway they helped design.</td></tr>
+          <tr><td>Conduct educational meetings</td><td>Offer short, practical education sessions on the team's scope of practice, how to refer, and what happens after referral.</td></tr>
+          <tr><td>Provide ongoing consultation</td><td>Make a team member available by phone or message for GPs who want a quick consult on a patient. This builds trust and referral confidence.</td></tr>
+          <tr><td>Audit and provide feedback</td><td>Share de-identified outcome data with referring GPs. Show them what happens to their patients after referral.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">4.3  The local care pathway analysis</h2>
+    <div class="callout callout-steps reveal">
+      <div class="callout-label">Running a care pathway analysis: step by step</div>
+      <ol>
+        <li>Invite 3 to 5 local GPs and 2 to 3 practice nurses to a two-hour workshop.</li>
+        <li>Use anonymous case studies to explore what happens when a patient with complex social and health needs comes through the door.</li>
+        <li>Map the current pathway: who does what, what is missing, where do patients fall through the gaps.</li>
+        <li>Identify the top 3 to 5 priorities that a small integrated team could address.</li>
+        <li>Ask GPs what they would need to feel confident referring patients to the team.</li>
+      </ol>
+    </div>
+
+    <h2 class="sub-heading reveal">4.4  Suicide prevention in primary care</h2>
+    <div class="callout callout-evidence reveal">
+      <div class="callout-label">What the evidence says</div>
+      <ul>
+        <li>The Zero Suicide framework has been associated with near 80% reductions in suicide deaths sustained over more than 10 years, and statistically significant reductions in suicide attempt rates across multiple large health systems.</li>
+        <li>Data show that 83% of individuals have healthcare visits before suicide, and 92% contact the health system before a suicide attempt, making the primary care and community setting critical.</li>
+      </ul>
+    </div>
+    <p class="reveal">For the small team, embedding suicide prevention means:</p>
+    <ul class="body-list reveal">
+      <li>Training all team members in recognising suicide risk and responding safely</li>
+      <li>Using a validated screening tool such as the Columbia Suicide Severity Rating Scale (C-SSRS) or the PHQ-9</li>
+      <li>Developing a clear safety planning process that GP practices can use alongside team referrals</li>
+      <li>Creating a warm handover pathway between GP practices and the team's mental health worker</li>
+      <li>Following up with people after emergency department presentations for self-harm or suicidal crisis</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══ SECTION 5 ═══ -->
+<section class="section-wrapper stage-2" id="section-5">
+  <div class="section-inner">
+    <div class="stage-banner s2 reveal">
+      <div class="banner-num">2</div>
+      <div class="banner-text">
+        <div class="banner-stage">Stage 2</div>
+        <div class="banner-title">Team of Teams: Connect, Share &amp; Plan the Hub</div>
+        <div class="banner-sub">Building the team of teams</div>
+      </div>
+    </div>
+
+    <div class="section-label">Section 5</div>
+    <h1 class="section-title reveal">Building the team of teams</h1>
+
+    <h2 class="sub-heading reveal">5.1  What is a team of teams?</h2>
+    <p class="reveal">A team of teams is what happens when two or more small prototype teams that have proved their worth start working together. Each team keeps its own identity, its own community focus, and its own approach. What they share is a common learning framework, shared resources, shared community connections, and a shared vision for the Neighbourhood Health Hub facility.</p>
+
+    <div class="callout callout-goal reveal">
+      <div class="callout-label">Stage 2 goal</div>
+      <p>Connect prototype teams that have demonstrated results so that they can share resources, accelerate learning, and begin building the relationships, evidence base, and community trust that will make a full Neighbourhood Health Hub facility possible.</p>
+    </div>
+
+    <h2 class="sub-heading reveal">5.2  ERIC strategies for Stage 2</h2>
+    <div class="table-wrap reveal">
+      <table class="no-nowrap">
+        <thead><tr><th>ERIC cluster</th><th>Key strategies</th><th>What this looks like in practice</th></tr></thead>
+        <tbody>
+          <tr><td>Support clinicians</td><td>Develop clinical supervision structures, create a learning collaborative, provide ongoing training</td><td>Set up shared monthly supervision across all teams; run joint suicide prevention and cultural safety training</td></tr>
+          <tr><td>Develop stakeholder interrelationships</td><td>Build a learning collaborative, develop formal partnerships, identify and prepare hub champions</td><td>Form a hub planning group with representation from all teams, community advisory groups, and the commissioning body</td></tr>
+          <tr><td>Use evaluative and iterative strategies</td><td>Conduct comparative outcome data analysis, use data warehousing for cross-team learning, audit and provide feedback</td><td>Build a shared data platform that allows cross-team comparison of outcomes and learning</td></tr>
+          <tr><td>Change infrastructure</td><td>Develop resource sharing agreements, document shared processes, align governance structures</td><td>Agree a partnership charter covering shared supervision, data sharing, case conferencing, and hub planning roles</td></tr>
+          <tr><td>Financial strategies</td><td>Access new funding, make the funding case to key decision-makers, conduct cost-effectiveness analysis</td><td>Use combined outcome data from all teams to build the business case for commissioning and philanthropic investment</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">5.3  What the team of teams does together</h2>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Shared activity</th><th>What it looks like in practice</th></tr></thead>
+        <tbody>
+          <tr><td>Joint case conferences</td><td>Monthly cross-team case review bringing together workers from all teams to share complex cases and problem-solve together</td></tr>
+          <tr><td>Shared clinical supervision</td><td>A single senior clinician provides supervision across all teams, reducing cost and building consistent practice quality</td></tr>
+          <tr><td>Shared training</td><td>Suicide prevention, mental health first aid, and cultural safety training delivered together</td></tr>
+          <tr><td>Cross-team community events</td><td>Joint community events and health days that build connection across neighbourhoods</td></tr>
+          <tr><td>Shared data and evaluation</td><td>A common outcomes framework with comparable data across teams, enabling cross-team learning</td></tr>
+          <tr><td>Joint funding applications</td><td>Stronger applications by combining evidence from multiple teams</td></tr>
+          <tr><td>Hub planning group</td><td>A joint working group that begins planning the Neighbourhood Health Hub facility</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">5.4  CFIR readiness check for Stage 2</h2>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>CFIR domain</th><th>Stage 2 readiness indicator</th></tr></thead>
+        <tbody>
+          <tr><td>The innovation</td><td>At least two prototype teams have demonstrated positive outcomes for at least 12 months</td></tr>
+          <tr><td>The outer setting</td><td>The commissioning body is committed to the Stage 2 investment; there is sector interest in the hub concept</td></tr>
+          <tr><td>The inner setting</td><td>Lead organisations across multiple teams are willing to work together; no major cultural incompatibilities</td></tr>
+          <tr><td>The people involved</td><td>Workers across teams are willing to share practice; there are identified champions for the team of teams structure</td></tr>
+          <tr><td>The implementation process</td><td>Cross-team evaluation is possible; a shared data framework has been agreed</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">5.5  Attracting philanthropic funding at Stage 2</h2>
+    <p class="reveal">Making the philanthropic case at Stage 2 is stronger than at Stage 1 because you have real evidence from multiple teams. What you can show a funder:</p>
+    <ul class="body-list reveal">
+      <li>Outcome data from at least two prototype teams showing real improvements</li>
+      <li>Community voices: quotes, stories, and survey data</li>
+      <li>A functioning partner syndicate with committed organisations</li>
+      <li>A vision for the hub facility, including early co-design work</li>
+      <li>A clear request: specific funding for specific purposes with a defined timeline</li>
+    </ul>
+    <p class="reveal" style="font-style:italic; color: var(--slate-mid); font-size:0.88rem;">Australian foundations to approach include: Paul Ramsay Foundation, Ian Potter Foundation, Helen Macpherson Smith Trust, Origin Foundation, and Perpetual Trustees.</p>
+
+    <div class="callout callout-proctor reveal">
+      <div class="callout-label">Implementation outcomes to track at Stage 2 — Proctor framework</div>
+      <ul>
+        <li><strong>Penetration:</strong> How many eligible people across all team areas are being reached?</li>
+        <li><strong>Adoption:</strong> Are new partner organisations joining the syndicate? Are GPs in new areas referring?</li>
+        <li><strong>Fidelity:</strong> Is each team delivering its model consistently?</li>
+        <li><strong>Sustainability:</strong> Is there growing evidence of financial viability? Are commissioners signalling longer-term commitment?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 6 ═══ -->
+<section class="section-wrapper stage-3" id="section-6">
+  <div class="section-inner">
+    <div class="stage-banner s3 reveal">
+      <div class="banner-num">3</div>
+      <div class="banner-text">
+        <div class="banner-stage">Stage 3</div>
+        <div class="banner-title">Hub Facility: Co-design, Build &amp; Sustain</div>
+        <div class="banner-sub">The Neighbourhood Health Hub facility</div>
+      </div>
+    </div>
+
+    <div class="section-label">Section 6</div>
+    <h1 class="section-title reveal">The Neighbourhood Health Hub facility</h1>
+
+    <h2 class="sub-heading reveal">6.1  What the hub facility is</h2>
+    <p class="reveal">The Neighbourhood Health Hub facility is the physical home of the team of teams. It is a purpose-designed or repurposed building that brings together a wide range of health and social care services under one roof, with the safe space and wellbeing cafe at its heart. It continues to provide outreach to people who cannot easily come to the facility.</p>
+
+    <h2 class="sub-heading reveal">6.2  When to move to Stage 3</h2>
+    <ul class="body-list reveal">
+      <li>At least three prototype teams operating successfully for more than 18 months</li>
+      <li>A team of teams structure in place with shared learning and governance</li>
+      <li>Strong community ownership and a functioning community advisory group</li>
+      <li>A committed syndicate of health and social care partners who have agreed in principle to co-locate</li>
+      <li>A viable site option progressed with a local government or property partner</li>
+      <li>Funding secured or committed for capital and first three years of operating costs</li>
+      <li>A social enterprise partner identified for the wellbeing cafe</li>
+    </ul>
+
+    <h2 class="sub-heading reveal">6.3  Co-designing the facility with community</h2>
+    <div class="callout callout-steps reveal">
+      <div class="callout-label">Co-design workshop sequence for the hub facility</div>
+      <ol>
+        <li>What does our community need? Revisiting the community health profile with new evidence from the small teams.</li>
+        <li>What should the hub feel like? Using creative methods to imagine the experience of walking into the hub.</li>
+        <li>What services belong in the hub? Which services should be co-located? How should they work together?</li>
+        <li>How should the hub be governed? Who makes decisions? How does the community stay in control?</li>
+        <li>The safe space and wellbeing cafe. Dedicated sessions with people with lived experience to co-design these two defining features.</li>
+      </ol>
+    </div>
+
+    <h2 class="sub-heading reveal">6.4  The wellbeing cafe: social enterprise model</h2>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Element</th><th>Detail</th></tr></thead>
+        <tbody>
+          <tr><td>Legal structure</td><td>Company limited by guarantee, cooperative, or social enterprise division of an existing not-for-profit. Get legal and social enterprise advice early.</td></tr>
+          <tr><td>Employment model</td><td>Mix of people with lived experience and experienced hospitality workers. People with lived experience are paid award wages. Target 50 to 70% lived experience employees.</td></tr>
+          <tr><td>Training and support</td><td>Workers receive barista, hospitality, and food safety training, plus wraparound support through hub services.</td></tr>
+          <tr><td>Revenue targets</td><td>Target at least 60% cost recovery from trading income within three years. Income from cafe sales, catering, and community kitchen hiring.</td></tr>
+          <tr><td>Governance</td><td>Board includes people with lived experience, hub partners, and independent directors with business expertise.</td></tr>
+          <tr><td>Australian models to learn from</td><td>Streat (Melbourne), Tribe (Melbourne), Community Enterprise Queensland, Social Enterprise Finance Australia.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">6.5  Services in the hub facility</h2>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Service type</th><th>Examples</th></tr></thead>
+        <tbody>
+          <tr><td>Primary care</td><td>General practice sessions, practice nursing, chronic disease management</td></tr>
+          <tr><td>Mental health</td><td>Brief counselling, group programmes, peer support, trauma-informed care</td></tr>
+          <tr><td>Safe space</td><td>Drop-in peer support, crisis de-escalation, self-help resources</td></tr>
+          <tr><td>Allied health</td><td>Physiotherapy, occupational therapy, speech therapy, dietetics, podiatry</td></tr>
+          <tr><td>Social support</td><td>Community link workers, social prescribing, peer mentoring</td></tr>
+          <tr><td>Practical support</td><td>Financial counselling, housing advice, tenancy support, Centrelink navigation</td></tr>
+          <tr><td>Family and children</td><td>Early childhood services, parenting support, family violence referral</td></tr>
+          <tr><td>Drug and alcohol</td><td>Brief interventions, case management, residential referral pathways</td></tr>
+          <tr><td>Employment and education</td><td>Job readiness, adult literacy, training pathways</td></tr>
+          <tr><td>Cultural and community health</td><td>ACCHO outreach, multicultural health workers, interpreter services</td></tr>
+          <tr><td>Wellbeing cafe</td><td>Cafe, catering, community kitchen, employment pathways</td></tr>
+          <tr><td>Community and meeting spaces</td><td>Rooms for community groups, peer support groups, training, events</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout-proctor reveal">
+      <div class="callout-label">Implementation outcomes to track at Stage 3 — Proctor framework</div>
+      <ul>
+        <li><strong>Sustainability:</strong> Is the hub financially viable? Is commissioning committed for the long term? Is earned income growing?</li>
+        <li><strong>Penetration:</strong> What proportion of eligible people in the catchment area are reached by the hub (facility and outreach combined)?</li>
+        <li><strong>Fidelity:</strong> Are all services operating consistently with their evidence base? Is the safe space peer-governed?</li>
+        <li><strong>Implementation cost:</strong> Is the hub operating within budget? How does cost per contact compare to emergency department alternatives?</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 7 ═══ -->
+<section class="section-wrapper" id="section-7">
+  <div class="section-inner">
+    <div class="section-label">Section 7</div>
+    <h1 class="section-title reveal">Governance across all three stages</h1>
+    <p class="reveal">Good governance does not mean lots of committees and paperwork. It means clear roles, transparent decision-making, genuine community voice, and honest review of whether the work is achieving its goals.</p>
+
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Stage</th><th>Governance structure</th><th>Key accountability mechanism</th></tr></thead>
+        <tbody>
+          <tr><td>Stage 1: Small Team</td><td>Syndicate partner meeting quarterly. Community advisory group monthly. Commissioning body review six-monthly.</td><td>Scale, pivot, or close decision with community and commissioning body at 12–24 months</td></tr>
+          <tr><td>Stage 2: Team of Teams</td><td>Cross-team leadership group monthly. Shared community advisory group bi-monthly. Expanded syndicate with hub planning function.</td><td>Joint evaluation report presented to commissioning body and funders quarterly</td></tr>
+          <tr><td>Stage 3: Hub Facility</td><td>Hub governing board monthly (community majority). Operations management team. Community advisory group ongoing. Cafe social enterprise board (separate).</td><td>Annual public accountability report to community and commissioning bodies</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">7.1  Community governance: keeping community in control</h2>
+    <p class="reveal">By Stage 3, the hub governing board should have a majority of community members, including:</p>
+    <ul class="body-list reveal">
+      <li>People with lived experience of health and social challenges</li>
+      <li>Representation from Aboriginal and Torres Strait Islander communities and culturally and linguistically diverse communities</li>
+      <li>Young people</li>
+      <li>Independent directors with relevant skills</li>
+      <li>Partner representatives forming no more than a minority of the board</li>
+    </ul>
+
+    <div class="callout callout-note reveal">
+      <div class="callout-label">Implementation science note: governance as an implementation strategy</div>
+      <p>The ERIC taxonomy includes 'build a coalition', 'identify and prepare champions', and 'develop and organise quality monitoring systems' as distinct implementation strategies. Governance is not just an administrative requirement: it is one of the most powerful tools for sustaining an evidence-based innovation over time. A community-governed hub is more likely to remain responsive to community need, maintain fidelity to its model, and survive changes in commissioning than one governed primarily by service providers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 8 ═══ -->
+<section class="section-wrapper" id="section-8">
+  <div class="section-inner">
+    <div class="section-label">Section 8</div>
+    <h1 class="section-title reveal">Funding across the three stages</h1>
+    <p class="reveal">Funding a journey from small teams to a full hub facility is a significant undertaking. No single funder will pay for the whole journey. Building a sustainable funding model requires combining multiple sources, developing earned income over time, and building the financial case for commissioning as outcomes improve.</p>
+
+    <div class="funding-stages reveal">
+      <div class="funding-stage fs-1">
+        <div class="funding-stage-title">Stage 1 — Small Team</div>
+        <div class="funding-bars">
+          <div class="funding-bar-row"><div class="funding-bar-label">Commissioning (PHN/state)</div><div class="funding-bar-track"><div class="funding-bar-fill fb-comm" style="width:70%"></div></div><div class="funding-bar-pct">60–80%</div></div>
+          <div class="funding-bar-row"><div class="funding-bar-label">Philanthropy</div><div class="funding-bar-track"><div class="funding-bar-fill fb-phil" style="width:30%"></div></div><div class="funding-bar-pct">20–40%</div></div>
+          <div class="funding-bar-row"><div class="funding-bar-label">Medicare billing</div><div class="funding-bar-track"><div class="funding-bar-fill fb-medi" style="width:8%"></div></div><div class="funding-bar-pct">Small contribution</div></div>
+        </div>
+      </div>
+      <div class="funding-stage fs-2">
+        <div class="funding-stage-title">Stage 2 — Team of Teams</div>
+        <div class="funding-bars">
+          <div class="funding-bar-row"><div class="funding-bar-label">Commissioning</div><div class="funding-bar-track"><div class="funding-bar-fill fb-comm" style="width:55%"></div></div><div class="funding-bar-pct">50–60%</div></div>
+          <div class="funding-bar-row"><div class="funding-bar-label">Philanthropy</div><div class="funding-bar-track"><div class="funding-bar-fill fb-phil" style="width:30%"></div></div><div class="funding-bar-pct">25–35%</div></div>
+          <div class="funding-bar-row"><div class="funding-bar-label">Medicare/NDIS/MAC</div><div class="funding-bar-track"><div class="funding-bar-fill fb-medi" style="width:15%"></div></div><div class="funding-bar-pct">10–20%</div></div>
+        </div>
+      </div>
+      <div class="funding-stage fs-3">
+        <div class="funding-stage-title">Stage 3 — Hub Facility</div>
+        <div class="funding-bars">
+          <div class="funding-bar-row"><div class="funding-bar-label">Commissioning</div><div class="funding-bar-track"><div class="funding-bar-fill fb-comm" style="width:45%"></div></div><div class="funding-bar-pct">40–50%</div></div>
+          <div class="funding-bar-row"><div class="funding-bar-label">Earned income (incl. cafe)</div><div class="funding-bar-track"><div class="funding-bar-fill fb-earn" style="width:25%"></div></div><div class="funding-bar-pct">15–35%</div></div>
+          <div class="funding-bar-row"><div class="funding-bar-label">Philanthropy</div><div class="funding-bar-track"><div class="funding-bar-fill fb-phil" style="width:17%"></div></div><div class="funding-bar-pct">15–20%</div></div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="sub-heading reveal">8.1  Fee-for-service income streams</h2>
+    <ul class="body-list reveal">
+      <li>Medicare billing by GPs, nurses, and allied health workers in the hub</li>
+      <li>NDIS plan management and support coordination for hub participants</li>
+      <li>My Aged Care home support for older people connected to the hub</li>
+      <li>Medicare Mental Health Centre funding</li>
+      <li>Training and consultancy income from organisations wanting to learn the model</li>
+      <li>Wellbeing cafe and catering income from the social enterprise</li>
+      <li>Room and space hire income from community groups using hub meeting rooms</li>
+    </ul>
+
+    <div class="callout callout-note reveal">
+      <div class="callout-label">Implementation science note: funding as a sustainability strategy</div>
+      <p>The ERIC taxonomy specifically identifies 'access new funding' and 'make the business case to key decision-makers' as implementation strategies. This means that building the funding model is not just a financial task: it is a core implementation activity that should be planned, monitored, and evaluated just like clinical activities.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 9 ═══ -->
+<section class="section-wrapper" id="section-9">
+  <div class="section-inner">
+    <div class="section-label">Section 9</div>
+    <h1 class="section-title reveal">Evaluation, learning, and continuous improvement</h1>
+    <p class="reveal">Evaluation is not just a reporting requirement. It is how you know whether the model is working, where to improve it, and whether you are ready to move to the next stage. At every stage, evaluation should be built into the team's routine, not bolted on at the end.</p>
+
+    <h2 class="sub-heading reveal">9.1  The Proctor implementation outcomes framework</h2>
+    <div class="table-wrap reveal">
+      <table class="no-nowrap">
+        <thead><tr><th>Implementation outcome</th><th>Definition</th><th>Example question to ask</th></tr></thead>
+        <tbody>
+          <tr><td>Acceptability</td><td>Is the service acceptable to the people it is meant to serve?</td><td>Do community members and GPs find the model appropriate and worthwhile?</td></tr>
+          <tr><td>Adoption</td><td>Are the intended users actually using the service?</td><td>Are GP practices referring? Are community members attending?</td></tr>
+          <tr><td>Appropriateness</td><td>Is the service a good fit for this community and context?</td><td>Does the model match the actual needs of this community?</td></tr>
+          <tr><td>Feasibility</td><td>Can the service actually be delivered as designed?</td><td>Does the team have the resources, skills, and systems to deliver the model?</td></tr>
+          <tr><td>Fidelity</td><td>Is the service being delivered the way it was designed?</td><td>Are key components being delivered consistently?</td></tr>
+          <tr><td>Implementation cost</td><td>What does implementation actually cost?</td><td>What is the cost per contact? How does this compare to alternatives?</td></tr>
+          <tr><td>Penetration</td><td>Is the service reaching the people it is meant to reach?</td><td>What proportion of the eligible population is being served?</td></tr>
+          <tr><td>Sustainability</td><td>Can the service continue over time?</td><td>Is there long-term commissioning? Is earned income growing?</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">9.2  Outcome measures</h2>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Outcome area</th><th>Suggested measure</th><th>Data source</th></tr></thead>
+        <tbody>
+          <tr><td>Individual wellbeing</td><td>Warwick-Edinburgh Mental Wellbeing Scale (WEMWBS) or Kessler 10 (K10)</td><td>Self-reported at intake and 3 months</td></tr>
+          <tr><td>Social connection</td><td>UCLA Loneliness Scale (short form)</td><td>Self-reported at intake and 3 months</td></tr>
+          <tr><td>Mental health access</td><td>Time from referral to first contact with mental health worker</td><td>Team data system</td></tr>
+          <tr><td>GP and primary care use</td><td>GP contacts per participant before and after hub involvement</td><td>GP records or MBS data</td></tr>
+          <tr><td>Emergency department use</td><td>ED presentations per participant before and after involvement</td><td>Hospital data with consent</td></tr>
+          <tr><td>Suicide and self-harm</td><td>Presentations tracked via agreed local data sources</td><td>PHN data, hospital data</td></tr>
+          <tr><td>Wellbeing cafe impact</td><td>Employment outcomes for cafe workers with lived experience</td><td>Cafe HR records</td></tr>
+          <tr><td>Safe space use</td><td>Visits, reasons, escalations to clinical care</td><td>Safe space records</td></tr>
+          <tr><td>Participant experience</td><td>Qualitative feedback through brief surveys or interviews</td><td>Hub data system</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 10 ═══ -->
+<section class="section-wrapper" id="section-10">
+  <div class="section-inner">
+    <div class="section-label">Section 10</div>
+    <h1 class="section-title reveal">Suicide prevention across all three stages</h1>
+    <p class="reveal">Suicide prevention is a core responsibility of every team member at every stage of the journey. The evidence is clear that a whole-system approach, embedded across the entire organisation, produces the best outcomes.</p>
+
+    <div class="zero-suicide-grid reveal">
+      <div class="zs-row"><div class="zs-key">LEAD</div><div class="zs-val">The hub's governing board makes a public commitment to the goal of reducing suicide in the community served by the hub.</div></div>
+      <div class="zs-row"><div class="zs-key">TRAIN</div><div class="zs-val">Every hub worker receives training in recognising and responding safely to suicide risk. Safe space and mental health workers receive more intensive training.</div></div>
+      <div class="zs-row"><div class="zs-key">IDENTIFY</div><div class="zs-val">Every person who comes to the hub is in an environment where workers are alert to signs of suicide risk and know how to ask about it safely.</div></div>
+      <div class="zs-row"><div class="zs-key">ENGAGE</div><div class="zs-val">People identified as at risk are engaged in collaborative safety planning developed with them, not imposed on them.</div></div>
+      <div class="zs-row"><div class="zs-key">TREAT</div><div class="zs-val">People at risk are connected to evidence-based support and the hub makes sure this happens and follows up.</div></div>
+      <div class="zs-row"><div class="zs-key">TRANSITION</div><div class="zs-val">High-risk periods including hospital discharge are actively managed. The hub reaches out after crisis events.</div></div>
+      <div class="zs-row"><div class="zs-key">IMPROVE</div><div class="zs-val">The hub tracks suicide risk presentations, safety planning rates, and outcomes to continuously improve its approach.</div></div>
+    </div>
+
+    <div class="callout callout-evidence reveal">
+      <div class="callout-label">What the evidence says</div>
+      <ul>
+        <li>Implementing the Zero Suicide model was associated with statistically significant reductions in suicide attempt rates across three of four large US health systems, and a near 80% reduction in suicide deaths sustained for more than 10 years in the original implementation.</li>
+        <li>Post-discharge follow-up is one of the highest-impact points for reducing repeat self-harm and suicide attempts.</li>
+        <li>The WHO Brief Intervention and Contact Programme reduces risk by enhancing treatment engagement, self-efficacy, and social connectedness.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 11 ═══ -->
+<section class="section-wrapper" id="section-11">
+  <div class="section-inner">
+    <div class="section-label">Section 11</div>
+    <h1 class="section-title reveal">Connecting teams and planning the hub facility</h1>
+
+    <h2 class="sub-heading reveal">11.1  The hub planning group</h2>
+    <p class="reveal">When at least two prototype teams are operating successfully, set up a hub planning group. This group takes responsibility for planning the transition from team of teams to full hub facility. It should include representatives from each operating team, community advisory group members, syndicate partner representatives, local council, potential service partners, a social enterprise adviser for the cafe, and later an architect or facilities planner.</p>
+    <p class="reveal">The hub planning group works through:</p>
+    <ol class="body-list reveal">
+      <li>Community needs reassessment: updated profile drawing on data from the small teams and the team of teams</li>
+      <li>Service design: agreeing which services will be in the hub, based on community need, evidence, and available partners</li>
+      <li>Site options: identifying and assessing possible locations including council land, existing community buildings, and new builds</li>
+      <li>Facility co-design: community design workshops to shape the physical space, safe space, and wellbeing cafe</li>
+      <li>Business case: developing the funding model, capital requirements, and operating budget</li>
+      <li>Governance design: agreeing the governance structure including the community board and social enterprise</li>
+      <li>Transition planning: planning how the small teams and team of teams transition into the hub structure</li>
+    </ol>
+
+    <h2 class="sub-heading reveal">11.2  ERIC strategies for the transition</h2>
+    <div class="table-wrap reveal">
+      <table class="no-nowrap">
+        <thead><tr><th>ERIC strategy</th><th>Application to the transition</th></tr></thead>
+        <tbody>
+          <tr><td>Maintain continuity of change agents</td><td>Keep the same team leaders and community champions in place through the transition. Continuity of relationships is critical.</td></tr>
+          <tr><td>Protect time for implementation activities</td><td>Dedicate paid time for workers to participate in transition planning, not just service delivery.</td></tr>
+          <tr><td>Identify and prepare champions</td><td>Identify workers and community members who will champion the new hub culture from day one.</td></tr>
+          <tr><td>Build a coalition</td><td>Expand the syndicate to include all service partners who will co-locate in the hub and agree a shared set of values and operating principles.</td></tr>
+          <tr><td>Develop and organise quality monitoring systems</td><td>Build hub-wide data and feedback systems before the hub opens, not after.</td></tr>
+          <tr><td>Conduct educational meetings</td><td>Run shared learning sessions for workers from all co-located services before the hub opens. Focus on shared values, not just logistics.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sub-heading reveal">11.3  Principles for managing the transition</h2>
+    <div class="callout callout-checklist reveal">
+      <div class="callout-label">Principles for managing the transition well</div>
+      <ul class="principles-list">
+        <li><strong>Maintain the small team identity within the hub:</strong> each team retains its own identity, community relationships, and outreach function, even as it shares space with other teams.</li>
+        <li><strong>Protect the culture:</strong> hold deliberate conversations with all workers about what the hub's culture should be and how to protect it as the team grows.</li>
+        <li><strong>Go slowly with clinical integration:</strong> services should be co-located before they are formally integrated, to allow trust and working relationships to develop.</li>
+        <li><strong>Keep the community advisory group central:</strong> in the transition, the community advisory group is the most important check on whether the hub is staying true to its mission.</li>
+        <li><strong>Maintain outreach:</strong> outreach must remain a funded, staffed, valued function, not absorbed by the facility.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECTION 12 ═══ -->
+<section class="section-wrapper" id="section-12">
+  <div class="section-inner">
+    <div class="section-label">Section 12</div>
+    <h1 class="section-title reveal">Quick reference tools</h1>
+
+    <div class="tool-header reveal"><div class="tool-num">T1</div><div class="tool-name">Three-stage readiness checklist</div></div>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>Stage</th><th>You are ready when…</th><th>Key risks to watch</th></tr></thead>
+        <tbody>
+          <tr><td>Stage 1: Small Team</td><td>Community needs assessment done, willing GP partner, not-for-profit syndicate lead, 12 months flexible funding, community advisory group forming</td><td>Starting too big, under-resourcing evaluation, tokenistic community engagement</td></tr>
+          <tr><td>Stage 2: Team of Teams</td><td>Two or more teams with 12+ months positive outcomes, cross-team learning structure, hub planning group, commissioning body committed to next stage</td><td>Losing team identity, letting hub plan overtake community focus, neglecting outreach</td></tr>
+          <tr><td>Stage 3: Hub Facility</td><td>Three or more successful teams, co-designed facility plan, committed service partners, capital funding secured, social enterprise partner for cafe</td><td>Facility becoming clinical and institutional, cafe losing social enterprise purpose, outreach defunded</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tool-header reveal"><div class="tool-num">T2</div><div class="tool-name">CFIR implementation assessment tool</div></div>
+    <p class="reveal">Use this tool before starting each stage to identify what is in place and what needs to be addressed. Rate each domain 1 (not ready) to 5 (fully ready).</p>
+    <div class="table-wrap reveal">
+      <table>
+        <thead><tr><th>CFIR domain</th><th>Questions to assess</th><th>Rating (1–5)</th><th>Actions needed</th></tr></thead>
+        <tbody>
+          <tr><td>The innovation</td><td>Is the model clearly defined? Is there evidence it can work?</td><td></td><td></td></tr>
+          <tr><td>The outer setting</td><td>Is there community need? Is there policy support? Is funding available?</td><td></td><td></td></tr>
+          <tr><td>The inner setting</td><td>Is the lead organisation ready? Does leadership actively support this?</td><td></td><td></td></tr>
+          <tr><td>The people involved</td><td>Are champions in place? Is the team composition right?</td><td></td><td></td></tr>
+          <tr><td>The implementation process</td><td>Is co-design planned? Is evaluation built in from the start?</td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tool-header reveal"><div class="tool-num">T3</div><div class="tool-name">ERIC strategy selection guide</div></div>
+    <p class="reveal">Focus on 5 to 10 strategies rather than trying to use all 73.</p>
+    <div class="table-wrap reveal">
+      <table class="no-nowrap">
+        <thead><tr><th>Your challenge</th><th>Relevant ERIC cluster</th><th>Priority strategies to consider</th></tr></thead>
+        <tbody>
+          <tr><td>GPs not referring to the team</td><td>Engage consumers / Develop stakeholder interrelationships</td><td>Identify champions, facilitate care pathway analysis, provide audit and feedback to GPs</td></tr>
+          <tr><td>Community not engaging with the service</td><td>Engage consumers</td><td>Use community advisory group, run community events, adapt model based on feedback</td></tr>
+          <tr><td>Team not delivering consistently</td><td>Use evaluative and iterative strategies</td><td>Build simple data dashboard, hold monthly review meetings, use supervision for learning</td></tr>
+          <tr><td>Funding not secured beyond first year</td><td>Financial strategies</td><td>Build commissioning case with outcome data, approach philanthropic funders, develop Medicare billing</td></tr>
+          <tr><td>Workers not confident in suicide prevention</td><td>Train and educate stakeholders</td><td>Provide Zero Suicide training, develop safety planning protocols, create warm handover pathways</td></tr>
+          <tr><td>Partners not working well together</td><td>Develop stakeholder interrelationships</td><td>Develop partnership charter, hold joint community events, share supervision</td></tr>
+          <tr><td>Service not reaching the most disadvantaged</td><td>Engage consumers / Change infrastructure</td><td>Fund outreach workers, use trusted community connectors, adapt model for cultural safety</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tool-header reveal"><div class="tool-num">T4</div><div class="tool-name">Partnership charter outline</div></div>
+    <ol class="body-list reveal">
+      <li>Parties: All partner organisations and their primary contacts.</li>
+      <li>Purpose: One sentence describing the shared goal.</li>
+      <li>Roles and responsibilities: What each partner contributes.</li>
+      <li>Governance: Meeting frequency, decision-making, escalation.</li>
+      <li>Financial arrangements: Budget holder, approval process, reporting.</li>
+      <li>Data sharing: What is shared, consent process, data security.</li>
+      <li>Evaluation: How outcomes are measured and reviewed.</li>
+      <li>Stage transition criteria: What evidence triggers moving to the next stage.</li>
+      <li>Exit: Notice period and transition arrangements for departing partners.</li>
+      <li>Duration and review: How long the charter runs and when it is reviewed.</li>
+    </ol>
+
+    <div class="tool-header reveal"><div class="tool-num">T5</div><div class="tool-name">Wellbeing cafe social enterprise checklist</div></div>
+    <ul class="body-list reveal">
+      <li>Legal structure confirmed</li>
+      <li>Social enterprise governance in place including board with lived experience majority</li>
+      <li>Business plan with trading income projections and employment model</li>
+      <li>Employment support model designed: who supports cafe workers with wraparound needs?</li>
+      <li>Hospitality and food safety training plan in place</li>
+      <li>Menu, fit-out, and branding co-designed with community and prospective workers</li>
+      <li>Three-year path to financial sustainability mapped</li>
+      <li>Connection to hub services documented: how does a cafe worker access hub health support?</li>
+      <li>Peer advisory group for the cafe established including prospective workers with lived experience</li>
+      <li>Links to Australian social enterprise networks: Social Enterprise Finance Australia, Social Traders, Social Ventures Australia</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══ REFERENCES ═══ -->
+<section class="section-wrapper" id="references">
+  <div class="section-inner">
+    <div class="section-label">References</div>
+    <h1 class="section-title reveal">Key references and further reading</h1>
+
+    <div class="ref-group reveal">
+      <div class="ref-group-title">Implementation science</div>
+      <ul class="ref-list">
+        <li>Powell BJ et al. (2015). A refined compilation of implementation strategies: results from the Expert Recommendations for Implementing Change (ERIC) project. <em>Implementation Science.</em></li>
+        <li>Damschroder LJ et al. (2022). The updated Consolidated Framework for Implementation Research based on user feedback. <em>Implementation Science.</em></li>
+        <li>Proctor EK et al. (2011). Outcomes for implementation research: conceptual distinctions, measurement challenges, and research agenda. <em>Administration and Policy in Mental Health.</em></li>
+        <li>Fixsen DL et al. (2005). Implementation research: a synthesis of the literature. <em>University of South Florida.</em></li>
+      </ul>
+    </div>
+
+    <div class="ref-group reveal">
+      <div class="ref-group-title">Integrated health and social care</div>
+      <ul class="ref-list">
+        <li>Czypionka T et al. (2020). The patient at the centre: Evidence from 17 European integrated care programmes. <em>BMC Health Services Research.</em></li>
+        <li>NHS Confederation (2024). The state of integrated care systems 2024–25.</li>
+        <li>Leijten F et al. (2021). Drivers of successful implementation of integrated care for multi-morbidity. <em>Social Science and Medicine.</em></li>
+        <li>Baxter S et al. (2018). Systematic review of models of integrated care for managing chronic disease. <em>BMC Health Services Research.</em></li>
+      </ul>
+    </div>
+
+    <div class="ref-group reveal">
+      <div class="ref-group-title">Suicide prevention</div>
+      <ul class="ref-list">
+        <li>Ahmedani BK et al. (2025). Zero Suicide model implementation and suicide attempt rates. <em>JAMA Network Open.</em></li>
+        <li>Zero Suicide Institute (2024). Evidence base for the Zero Suicide model. Education Development Center.</li>
+        <li>Fleischmann A et al. (2008). Effectiveness of brief intervention and contact for suicide attempters. <em>Bulletin of the World Health Organization.</em></li>
+        <li>Stanley B and Brown GK (2012). Safety planning intervention: a brief intervention to mitigate suicide risk. <em>Cognitive and Behavioral Practice.</em></li>
+      </ul>
+    </div>
+
+    <div class="ref-group reveal">
+      <div class="ref-group-title">Social prescribing and community-based models</div>
+      <ul class="ref-list">
+        <li>Wilding A et al. (2025). National NIHR evaluation of social prescribing link workers. <em>British Journal of General Practice.</em></li>
+        <li>National Academy for Social Prescribing (2024). The impact of social prescribing on health service use and costs.</li>
+        <li>Husk K et al. (2020). What approaches to social prescribing work, for whom, and in what circumstances? <em>Health and Social Care in the Community.</em></li>
+      </ul>
+    </div>
+
+    <div class="ref-group reveal">
+      <div class="ref-group-title">Social enterprise and wellbeing cafe models</div>
+      <ul class="ref-list">
+        <li>Social Traders (2024). State of social enterprise in Australia.</li>
+        <li>Social Ventures Australia (2024). Evidence for social enterprise and social impact.</li>
+        <li>Streat (2024). Our model: hospitality training and employment for people experiencing homelessness. Melbourne.</li>
+      </ul>
+    </div>
+
+    <div class="ref-group reveal">
+      <div class="ref-group-title">Australian primary care context</div>
+      <ul class="ref-list">
+        <li>Australian Institute of Health and Welfare (2024). Australia's health 2024. AIHW, Canberra.</li>
+        <li>Department of Health and Aged Care (2022). Primary health care 10 year plan 2022–2032. Australian Government.</li>
+        <li>Suicide Prevention Australia (2023). State of the nation in suicide prevention. Sydney.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">Neighbourhood Health Hub Implementation Handbook</div>
+  <p>Small Teams &nbsp;·&nbsp; Team of Teams &nbsp;·&nbsp; Neighbourhood Hub</p>
+  <p>Supported by Australian and international evidence &nbsp;·&nbsp; Australian English &nbsp;·&nbsp; Plain English</p>
+  <p style="margin-top:1rem;">May be adapted with attribution</p>
+</footer>
+
+<script>
+// ── Progress bar ──────────────────────────────────────────────────────────────
+const bar = document.getElementById('progress-bar');
+window.addEventListener('scroll', () => {
+  const total = document.documentElement.scrollHeight - window.innerHeight;
+  bar.style.width = (window.scrollY / total * 100) + '%';
+}, { passive: true });
+
+// ── Scroll reveal ─────────────────────────────────────────────────────────────
+const revealEls = document.querySelectorAll('.reveal');
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      revealObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.07, rootMargin: '0px 0px -40px 0px' });
+revealEls.forEach(el => revealObs.observe(el));
+
+// ── Active nav highlight ───────────────────────────────────────────────────────
+const sections = document.querySelectorAll('section[id], div[id="stage-strip"]');
+const navLinks = document.querySelectorAll('#nav .nav-links a');
+const navObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => {
+        a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id);
+      });
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => navObs.observe(s));
+
+// ── Animate funding bars on scroll ────────────────────────────────────────────
+const barFills = document.querySelectorAll('.funding-bar-fill');
+const barObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      // bars already have inline width from HTML; just ensure transition fires
+      e.target.style.width = e.target.style.width;
+      barObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+barFills.forEach(b => {
+  const target = b.style.width;
+  b.style.width = '0%';
+  barObs.observe(b);
+  // Trigger transition after brief delay
+  setTimeout(() => { b.style.width = target; }, 300);
+});
+</script>
+</body>
+</html>
